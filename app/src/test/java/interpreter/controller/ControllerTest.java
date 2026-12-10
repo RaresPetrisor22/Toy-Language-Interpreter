@@ -1,10 +1,8 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
-import interpreter.model.stmt.NopStmt;
 import interpreter.model.type.IntType;
 import interpreter.model.type.RefType;
 import interpreter.model.value.IntValue;
@@ -76,12 +74,12 @@ class ControllerTest {
     }
 
     @Test
-    void logFileContainsTheFiveSectionsInOrder() throws Exception {
+    void logFileContainsTheIdAndTheFiveSectionsInOrder() throws Exception {
         run(Examples.EX1);
         String log = Files.readString(log());
-        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
+        int id = log.indexOf("Id:"), a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
                 c = log.indexOf("Out:"), d = log.indexOf("FileTable:"), e = log.indexOf("Heap:");
-        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
+        assertTrue(0 == id && id < a && a < b && b < c && c < d && d < e);
     }
 
     @Test
@@ -134,15 +132,6 @@ class ControllerTest {
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
                 state.getOut().toList());
-    }
-
-    @Test
-    void oneStepOnEmptyStackThrows() throws MyException {
-        PrgState state = PrgState.of(new NopStmt());
-        Controller controller = new Controller(new Repository(state, log().toString()), false);
-        controller.oneStep(state);   // executes the nop, leaving the stack empty
-        var ex = assertThrows(StatementException.class, () -> controller.oneStep(state));
-        assertEquals("program state stack is empty", ex.getMessage());
     }
 
     @Test

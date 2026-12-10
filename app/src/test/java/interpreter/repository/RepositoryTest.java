@@ -34,7 +34,7 @@ class RepositoryTest {
     }
 
     @Test
-    void logContainsTheFiveSections() throws MyException, IOException {
+    void logContainsTheIdAndTheFiveSections() throws MyException, IOException {
         PrgState state = PrgState.of(new PrintStmt(new VarExp("a")));
         state.getSymTable().put("a", new IntValue(5));
         state.getOut().add(new IntValue(7));
@@ -46,6 +46,7 @@ class RepositoryTest {
         new Repository(state, log.toString()).logPrgStateExec();
 
         assertEquals(List.of(
+                "Id: " + state.getId(),
                 "ExeStack:", "print(a)",
                 "SymTable:", "a --> 5",
                 "Out:", "7",
