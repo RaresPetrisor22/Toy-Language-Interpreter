@@ -7,6 +7,8 @@ import interpreter.model.adt.IStack;
 import interpreter.model.stmt.IStmt;
 import interpreter.repository.IRepository;
 
+import java.util.Optional;
+
 import static interpreter.controller.GarbageCollector.getAddrFromSymTable;
 import static interpreter.controller.GarbageCollector.safeGarbageCollector;
 
@@ -19,7 +21,7 @@ public class Controller {
         this.displayFlag = displayFlag;
     }
 
-    public PrgState oneStep(PrgState state) throws MyException {
+    public Optional<PrgState> oneStep(PrgState state) throws MyException {
         IStack<IStmt> stack = state.getExeStack();
         if (stack.isEmpty()) throw new StatementException("program state stack is empty");
         IStmt crtStmt = stack.pop();
