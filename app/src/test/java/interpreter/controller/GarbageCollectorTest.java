@@ -80,18 +80,19 @@ class GarbageCollectorTest {
     }
 
     @Test
-    void controllerCollectsAfterEveryStep() throws MyException {
-        // Ref int v; new(v, 20); new(v, 30)  -> location 1 becomes garbage
+    void controllerCollectsBeforeEveryRound() throws MyException, InterruptedException {
+        // Ref int v; new(v, 20); new(v, 30); nop  -> location 1 becomes garbage
         IStmt program = new CompStmt(new VarDeclStmt("v", new RefType(INT)),
                 new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
-                        new NewStmt("v", new ValueExp(new IntValue(30)))));
+                        new CompStmt(new NewStmt("v", new ValueExp(new IntValue(30))),
+                                new NopStmt())));     // one more round, to run the collector
         PrgState state = PrgState.of(program);
         new Controller(new Repository(state, tmp.resolve("log.txt").toString()), false).allStep();
         assertEquals(Map.of(2, new IntValue(30)), state.getHeap().getContent());
     }
 
     @Test
-    void ex9PrintsTwentyWithTheSafeCollector() throws MyException {
+    void ex9PrintsTwentyWithTheSafeCollector() throws MyException, InterruptedException {
         PrgState state = PrgState.of(Examples.EX9);
         new Controller(new Repository(state, tmp.resolve("log.txt").toString()), false).allStep();
         assertEquals(List.of(new IntValue(20)), state.getOut().toList());
