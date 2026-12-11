@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,10 +28,54 @@ class RepositoryTest {
     Path tmp;
 
     @Test
-    void getCrtPrgReturnsTheStoredState() {
+    void initiallyHoldsOnlyTheMainProgram() {
         PrgState state = PrgState.of(new NopStmt());
         IRepository repo = new Repository(state, tmp.resolve("log.txt").toString());
-        assertSame(state, repo.getCrtPrg());
+        assertEquals(List.of(state), repo.getPrgList());
+    }
+
+    @Test
+    void setPrgListReplacesTheList() {
+        PrgState first = PrgState.of(new NopStmt());
+        PrgState second = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(PrgState.of(new NopStmt()), tmp.resolve("log.txt").toString());
+
+        repo.setPrgList(List.of(first, second));
+
+        assertEquals(List.of(first, second), repo.getPrgList());
+    }
+
+    @Test
+    void changingTheReturnedListDoesNotChangeTheRepository() {
+        PrgState state = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(state, tmp.resolve("log.txt").toString());
+
+        repo.getPrgList().clear();
+
+        assertEquals(List.of(state), repo.getPrgList());
+    }
+
+    @Test
+    void changingTheListGivenToSetPrgListDoesNotChangeTheRepository() {
+        PrgState state = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(state, tmp.resolve("log.txt").toString());
+        List<PrgState> list = new ArrayList<>(List.of(state));
+
+        repo.setPrgList(list);
+        list.clear();
+
+        assertEquals(List.of(state), repo.getPrgList());
+    }
+
+    @Test
+    void logsTheGivenState() throws MyException, IOException {
+        PrgState main = PrgState.of(new NopStmt());
+        PrgState other = PrgState.of(new NopStmt());
+        Path log = tmp.resolve("log.txt");
+
+        new Repository(main, log.toString()).logPrgStateExec(other);
+
+        assertEquals("Id: " + other.getId(), Files.readAllLines(log).getFirst());
     }
 
     @Test
@@ -43,7 +88,7 @@ class RepositoryTest {
         state.getHeap().allocate(new RefValue(1, new IntType()));
         Path log = tmp.resolve("log.txt");
 
-        new Repository(state, log.toString()).logPrgStateExec();
+        new Repository(state, log.toString()).logPrgStateExec(state);
 
         assertEquals(List.of(
                 "Id: " + state.getId(),
@@ -59,10 +104,11 @@ class RepositoryTest {
     void logAppendsToExistingFile() throws MyException, IOException {
         Path log = tmp.resolve("log.txt");
         Files.writeString(log, "old\n");
-        IRepository repo = new Repository(PrgState.of(new NopStmt()), log.toString());
+        PrgState state = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(state, log.toString());
 
-        repo.logPrgStateExec();
-        repo.logPrgStateExec();
+        repo.logPrgStateExec(state);
+        repo.logPrgStateExec(state);
 
         String content = Files.readString(log);
         assertTrue(content.startsWith("old\n"));
@@ -71,8 +117,9 @@ class RepositoryTest {
 
     @Test
     void unwritableLogPathThrows() {
-        IRepository repo = new Repository(PrgState.of(new NopStmt()), tmp.toString());
-        var ex = assertThrows(RepositoryException.class, repo::logPrgStateExec);
+        PrgState state = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(state, tmp.toString());
+        var ex = assertThrows(RepositoryException.class, () -> repo.logPrgStateExec(state));
         assertTrue(ex.getMessage().startsWith("cannot write the log file " + tmp + ": "), ex.getMessage());
     }
 }

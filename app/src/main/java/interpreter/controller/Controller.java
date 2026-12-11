@@ -17,14 +17,14 @@ public class Controller {
     }
 
     public void allStep() throws MyException {
-        PrgState prg = repo.getCrtPrg();
-        repo.logPrgStateExec();
+        PrgState prg = repo.getPrgList().getFirst();    // only the main program, until the scheduler
+        repo.logPrgStateExec(prg);
         display(prg);
         while (prg.isNotCompleted()) {
             prg.oneStep();
-            repo.logPrgStateExec();                 // before the collection
+            repo.logPrgStateExec(prg);              // before the collection
             collectGarbage(prg);
-            repo.logPrgStateExec();                 // after the collection
+            repo.logPrgStateExec(prg);              // after the collection
             display(prg);
         }
     }
