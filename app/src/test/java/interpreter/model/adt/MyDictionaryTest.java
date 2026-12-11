@@ -80,4 +80,26 @@ class MyDictionaryTest {
         dict.put("b", 2);
         assertEquals(Map.of("a", 1), snapshot);
     }
+
+    @Test
+    void copyHasTheSameEntries() {
+        dict.put("a", 1);
+        dict.put("b", 2);
+        IDictionary<String, Integer> copy = dict.copy();
+        assertNotSame(dict, copy);
+        assertEquals(dict.toMap(), copy.toMap());
+    }
+
+    @Test
+    void copyIsIndependentOfTheOriginal() throws ADTException {
+        dict.put("a", 1);
+        IDictionary<String, Integer> copy = dict.copy();
+
+        copy.update("a", 5);
+        copy.put("b", 2);
+        dict.put("c", 3);
+
+        assertEquals(Map.of("a", 1, "c", 3), dict.toMap());
+        assertEquals(Map.of("a", 5, "b", 2), copy.toMap());
+    }
 }
